@@ -1,1 +1,1312 @@
-file:///C:/Users/noname/Downloads/index.html
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>白蛇伝説 - Dragon Quest Style RPG</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'MS Gothic', 'Hiragino Kaku Gothic ProN', monospace;
+        }
+
+        #game-container {
+            width: 512px;
+            background: #000;
+            border: 4px solid #fff;
+            position: relative;
+        }
+
+        #game-screen {
+            width: 512px;
+            height: 384px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .tile {
+            position: absolute;
+            width: 32px;
+            height: 32px;
+            font-size: 24px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #player {
+            position: absolute;
+            width: 32px;
+            height: 32px;
+            font-size: 28px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            transition: all 0.15s ease;
+        }
+
+        #message-window {
+            width: 100%;
+            height: 120px;
+            background: #000080;
+            border-top: 4px solid #fff;
+            padding: 16px;
+            color: #fff;
+            font-size: 16px;
+            line-height: 1.8;
+        }
+
+        #message-text {
+            white-space: pre-wrap;
+        }
+
+        #status-bar {
+            width: 100%;
+            background: #000;
+            border-top: 4px solid #fff;
+            padding: 12px 16px;
+            color: #fff;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 14px;
+        }
+
+        .status-item {
+            display: flex;
+            gap: 8px;
+        }
+
+        .status-label {
+            color: #ffa500;
+        }
+
+        #area-display {
+            width: 100%;
+            text-align: center;
+            color: #88ff88;
+            font-size: 12px;
+            margin-top: 4px;
+        }
+
+        #battle-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            flex-direction: column;
+            z-index: 100;
+        }
+
+        #enemy-area {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 80px;
+        }
+
+        #enemy-name {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #fff;
+            font-size: 18px;
+            text-shadow: 2px 2px 4px #000;
+        }
+
+        #battle-menu {
+            background: #000080;
+            border-top: 4px solid #fff;
+            padding: 16px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .battle-option {
+            background: transparent;
+            border: 2px solid #fff;
+            color: #fff;
+            padding: 12px;
+            font-size: 16px;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.1s;
+        }
+
+        .battle-option:hover {
+            background: #fff;
+            color: #000080;
+        }
+
+        .battle-option:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        #battle-message {
+            background: #000;
+            border-top: 4px solid #fff;
+            padding: 12px 16px;
+            color: #fff;
+            font-size: 14px;
+            min-height: 60px;
+        }
+
+        #title-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, #1a1a2e 0%, #0f3460 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+        }
+
+        #title-screen h1 {
+            color: #ffd700;
+            font-size: 36px;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px #000;
+        }
+
+        #title-screen .snake-icon {
+            font-size: 64px;
+            margin-bottom: 30px;
+        }
+
+        #start-btn {
+            background: transparent;
+            border: 3px solid #ffd700;
+            color: #ffd700;
+            padding: 16px 48px;
+            font-size: 20px;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.2s;
+            margin-bottom: 20px;
+        }
+
+        #start-btn:hover {
+            background: #ffd700;
+            color: #1a1a2e;
+        }
+
+        #sound-toggle {
+            background: transparent;
+            border: 2px solid #888;
+            color: #888;
+            padding: 8px 16px;
+            font-size: 14px;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        #sound-toggle:hover {
+            border-color: #fff;
+            color: #fff;
+        }
+
+        .damage-popup {
+            position: absolute;
+            color: #ff4444;
+            font-size: 24px;
+            font-weight: bold;
+            animation: popUp 0.8s ease-out forwards;
+            z-index: 150;
+            text-shadow: 2px 2px 2px #000;
+            pointer-events: none;
+        }
+
+        .heal-popup {
+            color: #44ff44;
+        }
+
+        @keyframes popUp {
+            0% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-40px);
+            }
+        }
+
+        .enemy-shake {
+            animation: shake 0.3s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        #controls-hint {
+            color: #888;
+            font-size: 12px;
+            padding: 8px;
+            text-align: center;
+            border-top: 1px solid #333;
+        }
+
+        #stage-transition {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #fff;
+            font-size: 24px;
+            z-index: 300;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s;
+        }
+
+        #stage-transition.show {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        #minimap {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: rgba(0,0,0,0.7);
+            border: 2px solid #fff;
+            padding: 4px;
+            z-index: 50;
+        }
+
+        #minimap canvas {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <div id="game-screen">
+            <div id="title-screen">
+                <div class="snake-icon">🐍</div>
+                <h1>白蛇伝説</h1>
+                <button id="start-btn">はじめる</button>
+                <button id="sound-toggle">🔊 サウンド ON</button>
+            </div>
+            
+            <div id="minimap">
+                <canvas id="minimap-canvas" width="64" height="48"></canvas>
+            </div>
+            
+            <div id="player">🐍</div>
+            
+            <div id="battle-screen">
+                <div id="enemy-name"></div>
+                <div id="enemy-area"></div>
+                <div id="battle-message"></div>
+                <div id="battle-menu">
+                    <button class="battle-option" data-action="attack">⚔️ こうげき</button>
+                    <button class="battle-option" data-action="magic">✨ まほう</button>
+                    <button class="battle-option" data-action="heal">💚 かいふく</button>
+                    <button class="battle-option" data-action="run">🏃 にげる</button>
+                </div>
+            </div>
+            
+            <div id="stage-transition"></div>
+        </div>
+        
+        <div id="message-window">
+            <div id="message-text">白蛇の冒険がはじまる...</div>
+        </div>
+        
+        <div id="status-bar">
+            <div class="status-item">
+                <span class="status-label">HP:</span>
+                <span id="hp-display">100/100</span>
+            </div>
+            <div class="status-item">
+                <span class="status-label">MP:</span>
+                <span id="mp-display">30/30</span>
+            </div>
+            <div class="status-item">
+                <span class="status-label">LV:</span>
+                <span id="lv-display">1</span>
+            </div>
+            <div class="status-item">
+                <span class="status-label">EXP:</span>
+                <span id="exp-display">0</span>
+            </div>
+            <div class="status-item">
+                <span class="status-label">G:</span>
+                <span id="gold-display">0</span>
+            </div>
+            <div id="area-display">📍 はじまりの草原</div>
+        </div>
+        
+        <div id="controls-hint">操作: 矢印キー / WASD で移動 | M: ミュート切替</div>
+    </div>
+
+    <script>
+        // ===== オーディオシステム =====
+        class AudioSystem {
+            constructor() {
+                this.ctx = null;
+                this.enabled = true;
+                this.currentBGM = null;
+                this.bgmGain = null;
+                this.seGain = null;
+                this.bgmOscillators = [];
+            }
+
+            init() {
+                if (this.ctx) return;
+                this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                this.bgmGain = this.ctx.createGain();
+                this.bgmGain.gain.value = 0.3;
+                this.bgmGain.connect(this.ctx.destination);
+                this.seGain = this.ctx.createGain();
+                this.seGain.gain.value = 0.4;
+                this.seGain.connect(this.ctx.destination);
+            }
+
+            toggle() {
+                this.enabled = !this.enabled;
+                if (!this.enabled) {
+                    this.stopBGM();
+                }
+                return this.enabled;
+            }
+
+            // SE: 効果音
+            playSE(type) {
+                if (!this.enabled || !this.ctx) return;
+                
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.connect(gain);
+                gain.connect(this.seGain);
+
+                switch(type) {
+                    case 'step':
+                        osc.frequency.setValueAtTime(200, now);
+                        osc.frequency.exponentialRampToValueAtTime(100, now + 0.05);
+                        gain.gain.setValueAtTime(0.3, now);
+                        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
+                        osc.start(now);
+                        osc.stop(now + 0.05);
+                        break;
+                    case 'hit':
+                        osc.type = 'sawtooth';
+                        osc.frequency.setValueAtTime(150, now);
+                        osc.frequency.exponentialRampToValueAtTime(50, now + 0.15);
+                        gain.gain.setValueAtTime(0.5, now);
+                        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+                        osc.start(now);
+                        osc.stop(now + 0.15);
+                        break;
+                    case 'magic':
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(400, now);
+                        osc.frequency.exponentialRampToValueAtTime(800, now + 0.1);
+                        osc.frequency.exponentialRampToValueAtTime(300, now + 0.3);
+                        gain.gain.setValueAtTime(0.4, now);
+                        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                        osc.start(now);
+                        osc.stop(now + 0.3);
+                        break;
+                    case 'heal':
+                        osc.type = 'sine';
+                        [261, 329, 392, 523].forEach((freq, i) => {
+                            const o = this.ctx.createOscillator();
+                            const g = this.ctx.createGain();
+                            o.connect(g);
+                            g.connect(this.seGain);
+                            o.frequency.value = freq;
+                            g.gain.setValueAtTime(0.3, now + i * 0.1);
+                            g.gain.exponentialRampToValueAtTime(0.01, now + i * 0.1 + 0.2);
+                            o.start(now + i * 0.1);
+                            o.stop(now + i * 0.1 + 0.2);
+                        });
+                        return;
+                    case 'enemy_hit':
+                        osc.type = 'square';
+                        osc.frequency.setValueAtTime(100, now);
+                        osc.frequency.exponentialRampToValueAtTime(50, now + 0.1);
+                        gain.gain.setValueAtTime(0.4, now);
+                        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                        osc.start(now);
+                        osc.stop(now + 0.1);
+                        break;
+                    case 'victory':
+                        const melody = [523, 659, 784, 1047];
+                        melody.forEach((freq, i) => {
+                            const o = this.ctx.createOscillator();
+                            const g = this.ctx.createGain();
+                            o.connect(g);
+                            g.connect(this.seGain);
+                            o.type = 'square';
+                            o.frequency.value = freq;
+                            g.gain.setValueAtTime(0.3, now + i * 0.15);
+                            g.gain.exponentialRampToValueAtTime(0.01, now + i * 0.15 + 0.3);
+                            o.start(now + i * 0.15);
+                            o.stop(now + i * 0.15 + 0.3);
+                        });
+                        return;
+                    case 'levelup':
+                        const fanfare = [523, 659, 784, 659, 784, 1047];
+                        fanfare.forEach((freq, i) => {
+                            const o = this.ctx.createOscillator();
+                            const g = this.ctx.createGain();
+                            o.connect(g);
+                            g.connect(this.seGain);
+                            o.type = 'square';
+                            o.frequency.value = freq;
+                            g.gain.setValueAtTime(0.35, now + i * 0.12);
+                            g.gain.exponentialRampToValueAtTime(0.01, now + i * 0.12 + 0.25);
+                            o.start(now + i * 0.12);
+                            o.stop(now + i * 0.12 + 0.25);
+                        });
+                        return;
+                    case 'chest':
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(600, now);
+                        osc.frequency.setValueAtTime(800, now + 0.1);
+                        osc.frequency.setValueAtTime(1000, now + 0.2);
+                        gain.gain.setValueAtTime(0.4, now);
+                        gain.gain.setValueAtTime(0.4, now + 0.25);
+                        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+                        osc.start(now);
+                        osc.stop(now + 0.4);
+                        break;
+                    case 'encounter':
+                        osc.type = 'sawtooth';
+                        osc.frequency.setValueAtTime(200, now);
+                        osc.frequency.exponentialRampToValueAtTime(400, now + 0.1);
+                        osc.frequency.exponentialRampToValueAtTime(150, now + 0.2);
+                        gain.gain.setValueAtTime(0.5, now);
+                        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                        osc.start(now);
+                        osc.stop(now + 0.3);
+                        break;
+                    case 'gameover':
+                        const sad = [392, 349, 330, 262];
+                        sad.forEach((freq, i) => {
+                            const o = this.ctx.createOscillator();
+                            const g = this.ctx.createGain();
+                            o.connect(g);
+                            g.connect(this.seGain);
+                            o.type = 'triangle';
+                            o.frequency.value = freq;
+                            g.gain.setValueAtTime(0.4, now + i * 0.3);
+                            g.gain.exponentialRampToValueAtTime(0.01, now + i * 0.3 + 0.5);
+                            o.start(now + i * 0.3);
+                            o.stop(now + i * 0.3 + 0.5);
+                        });
+                        return;
+                }
+            }
+
+            stopBGM() {
+                this.bgmOscillators.forEach(o => {
+                    try { o.stop(); } catch(e) {}
+                });
+                this.bgmOscillators = [];
+                this.currentBGM = null;
+            }
+
+            playBGM(type) {
+                if (!this.enabled || !this.ctx) return;
+                if (this.currentBGM === type) return;
+                
+                this.stopBGM();
+                this.currentBGM = type;
+
+                const patterns = {
+                    field: {
+                        notes: [262, 294, 330, 349, 392, 349, 330, 294],
+                        tempo: 0.3,
+                        type: 'triangle'
+                    },
+                    forest: {
+                        notes: [196, 220, 262, 294, 262, 220, 196, 175],
+                        tempo: 0.4,
+                        type: 'sine'
+                    },
+                    cave: {
+                        notes: [131, 147, 165, 147, 131, 123, 131, 147],
+                        tempo: 0.5,
+                        type: 'triangle'
+                    },
+                    volcano: {
+                        notes: [175, 196, 233, 262, 233, 196, 175, 165],
+                        tempo: 0.25,
+                        type: 'sawtooth'
+                    },
+                    castle: {
+                        notes: [330, 392, 494, 523, 494, 392, 330, 294],
+                        tempo: 0.35,
+                        type: 'square'
+                    },
+                    battle: {
+                        notes: [196, 233, 262, 196, 175, 196, 233, 262],
+                        tempo: 0.15,
+                        type: 'sawtooth'
+                    },
+                    boss: {
+                        notes: [131, 156, 175, 196, 175, 156, 131, 117],
+                        tempo: 0.18,
+                        type: 'sawtooth'
+                    },
+                    town: {
+                        notes: [392, 440, 494, 523, 494, 440, 392, 349],
+                        tempo: 0.35,
+                        type: 'sine'
+                    }
+                };
+
+                const pattern = patterns[type] || patterns.field;
+                let noteIndex = 0;
+
+                const playNote = () => {
+                    if (this.currentBGM !== type || !this.enabled) return;
+                    
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.connect(gain);
+                    gain.connect(this.bgmGain);
+                    
+                    osc.type = pattern.type;
+                    osc.frequency.value = pattern.notes[noteIndex];
+                    
+                    const now = this.ctx.currentTime;
+                    gain.gain.setValueAtTime(0.3, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + pattern.tempo * 0.9);
+                    
+                    osc.start(now);
+                    osc.stop(now + pattern.tempo);
+                    this.bgmOscillators.push(osc);
+                    
+                    noteIndex = (noteIndex + 1) % pattern.notes.length;
+                    
+                    setTimeout(playNote, pattern.tempo * 1000);
+                };
+
+                playNote();
+                
+                // ベース音
+                if (type === 'battle' || type === 'boss') {
+                    const bassPattern = type === 'boss' ? [65, 73, 82, 73] : [98, 110, 131, 110];
+                    let bassIndex = 0;
+                    
+                    const playBass = () => {
+                        if (this.currentBGM !== type || !this.enabled) return;
+                        
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.connect(gain);
+                        gain.connect(this.bgmGain);
+                        
+                        osc.type = 'triangle';
+                        osc.frequency.value = bassPattern[bassIndex];
+                        
+                        const now = this.ctx.currentTime;
+                        gain.gain.setValueAtTime(0.2, now);
+                        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+                        
+                        osc.start(now);
+                        osc.stop(now + 0.3);
+                        this.bgmOscillators.push(osc);
+                        
+                        bassIndex = (bassIndex + 1) % bassPattern.length;
+                        setTimeout(playBass, 300);
+                    };
+                    playBass();
+                }
+            }
+        }
+
+        const audio = new AudioSystem();
+
+        // ===== ゲーム設定 =====
+        const TILE_SIZE = 32;
+        const SCREEN_WIDTH = 16;
+        const SCREEN_HEIGHT = 12;
+
+        // ステージデータ
+        const stages = [
+            {
+                id: 'field',
+                name: 'はじまりの草原',
+                bgColor: '#2d5a27',
+                bgm: 'field',
+                encounterRate: 0.12,
+                enemyLevelRange: [0, 1],
+                map: [
+                    [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2],
+                    [2,0,0,0,1,1,0,0,0,0,1,0,0,0,0,2],
+                    [2,0,4,0,1,0,0,0,0,0,0,0,0,5,0,2],
+                    [2,0,0,0,0,0,0,0,0,0,0,0,1,1,0,2],
+                    [2,1,0,0,0,0,0,0,0,0,0,0,0,1,0,2],
+                    [2,1,0,0,0,0,0,0,0,0,0,0,0,0,7,2],
+                    [2,0,0,0,0,0,0,6,0,0,0,0,0,0,0,2],
+                    [2,0,0,0,2,2,0,0,0,2,2,0,0,0,0,2],
+                    [2,0,0,0,2,2,0,0,0,2,2,0,0,1,0,2],
+                    [2,8,1,0,0,0,0,0,0,0,0,0,1,1,0,2],
+                    [2,0,1,1,0,0,0,0,0,0,0,0,0,0,0,2],
+                    [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2]
+                ]
+            },
+            {
+                id: 'forest',
+                name: '深き森',
+                bgColor: '#1a4a1a',
+                bgm: 'forest',
+                encounterRate: 0.18,
+                enemyLevelRange: [1, 3],
+                map: [
+                    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+                    [1,0,0,1,0,0,0,1,1,0,0,0,1,0,0,1],
+                    [1,0,0,0,0,1,0,0,0,0,1,0,0,0,5,1],
+                    [1,1,0,0,0,0,0,0,0,0,0,0,0,1,1,1],
+                    [1,0,0,0,1,0,0,0,0,0,1,0,0,0,0,1],
+                    [7,0,0,0,0,0,0,4,0,0,0,0,0,0,0,7],
+                    [1,0,1,0,0,0,0,0,0,0,0,0,1,0,0,1],
+                    [1,0,0,0,0,1,0,0,0,1,0,0,0,0,0,1],
+                    [1,0,0,0,0,0,0,6,0,0,0,0,0,0,0,1],
+                    [1,1,0,0,1,0,0,0,0,0,1,0,0,1,0,1],
+                    [1,0,0,0,0,0,1,0,0,0,0,0,5,0,0,1],
+                    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+                ]
+            },
+            {
+                id: 'cave',
+                name: '暗黒の洞窟',
+                bgColor: '#2a2a3a',
+                bgm: 'cave',
+                encounterRate: 0.22,
+                enemyLevelRange: [2, 4],
+                map: [
+                    [3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3],
+                    [3,0,0,0,3,0,0,0,0,0,3,0,0,0,0,3],
+                    [3,0,5,0,3,0,3,3,3,0,3,0,3,0,0,3],
+                    [3,0,0,0,0,0,0,0,3,0,0,0,3,0,0,3],
+                    [3,3,3,0,3,3,3,0,3,0,3,3,3,0,0,3],
+                    [7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,7],
+                    [3,0,3,3,3,0,3,4,3,0,3,3,3,0,3,3],
+                    [3,0,0,0,3,0,0,0,0,0,3,0,0,0,0,3],
+                    [3,3,3,0,3,0,3,3,3,0,3,0,3,3,0,3],
+                    [3,0,0,0,0,0,0,0,0,0,0,0,0,5,0,3],
+                    [3,0,6,0,3,0,0,0,0,0,3,0,0,0,0,3],
+                    [3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3]
+                ]
+            },
+            {
+                id: 'volcano',
+                name: '灼熱の火山',
+                bgColor: '#4a2020',
+                bgm: 'volcano',
+                encounterRate: 0.25,
+                enemyLevelRange: [3, 5],
+                map: [
+                    [3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3],
+                    [3,0,0,9,9,0,0,0,0,9,9,0,0,0,0,3],
+                    [3,0,0,0,9,0,0,5,0,0,9,0,0,0,0,3],
+                    [3,9,0,0,0,0,0,0,0,0,0,0,0,9,0,3],
+                    [3,9,9,0,0,0,9,9,9,0,0,0,9,9,0,3],
+                    [7,0,0,0,0,0,9,4,9,0,0,0,0,0,0,3],
+                    [3,0,0,0,0,0,9,9,9,0,0,0,0,0,0,3],
+                    [3,9,0,0,0,0,0,0,0,0,0,0,0,9,0,3],
+                    [3,0,0,0,9,0,0,6,0,0,9,0,0,0,0,3],
+                    [3,0,0,9,9,0,0,0,0,9,9,0,0,5,0,3],
+                    [3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3],
+                    [3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3]
+                ]
+            },
+            {
+                id: 'castle',
+                name: '魔王の城',
+                bgColor: '#1a1a2e',
+                bgm: 'castle',
+                encounterRate: 0.28,
+                enemyLevelRange: [4, 6],
+                map: [
+                    [3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3],
+                    [3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3],
+                    [3,0,10,0,0,0,0,0,0,0,0,0,0,10,0,3],
+                    [3,0,0,0,0,3,3,0,0,3,3,0,0,0,0,3],
+                    [3,0,0,0,0,3,0,0,0,0,3,0,0,0,0,3],
+                    [7,0,0,0,0,0,0,11,0,0,0,0,0,0,0,3],
+                    [3,0,0,0,0,3,0,0,0,0,3,0,0,0,0,3],
+                    [3,0,0,0,0,3,3,0,0,3,3,0,0,0,0,3],
+                    [3,0,10,0,0,0,0,0,0,0,0,0,0,10,0,3],
+                    [3,0,0,0,0,0,0,6,0,0,0,0,0,0,0,3],
+                    [3,0,0,0,0,0,0,0,0,0,0,0,5,0,0,3],
+                    [3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3]
+                ]
+            }
+        ];
+
+        // タイルタイプ
+        const tileTypes = [
+            { emoji: '', walkable: true },           // 0: 地面
+            { emoji: '🌲', walkable: false },        // 1: 木
+            { emoji: '🌊', walkable: false },        // 2: 水
+            { emoji: '⬛', walkable: false },        // 3: 壁/山
+            { emoji: '🏠', walkable: true, action: 'town' },  // 4: 町
+            { emoji: '📦', walkable: true, action: 'chest' }, // 5: 宝箱
+            { emoji: '👴', walkable: true, action: 'npc' },   // 6: NPC
+            { emoji: '🚪', walkable: true, action: 'portal' },// 7: ポータル
+            { emoji: '🚪', walkable: true, action: 'portal_back' }, // 8: 戻るポータル
+            { emoji: '🔥', walkable: false },        // 9: 溶岩
+            { emoji: '🗡️', walkable: false },        // 10: 装飾
+            { emoji: '👿', walkable: true, action: 'boss' }   // 11: ボス
+        ];
+
+        // 敵データ
+        const enemies = [
+            { name: 'スライム', emoji: '🟢', hp: 25, attack: 8, defense: 2, exp: 8, gold: 5, level: 0 },
+            { name: 'コウモリ', emoji: '🦇', hp: 30, attack: 12, defense: 3, exp: 12, gold: 8, level: 1 },
+            { name: 'ゴブリン', emoji: '👺', hp: 45, attack: 15, defense: 5, exp: 18, gold: 12, level: 2 },
+            { name: 'オオカミ', emoji: '🐺', hp: 55, attack: 18, defense: 7, exp: 25, gold: 18, level: 3 },
+            { name: 'オーク', emoji: '👹', hp: 70, attack: 22, defense: 10, exp: 35, gold: 25, level: 4 },
+            { name: 'ドラゴン', emoji: '🐉', hp: 100, attack: 28, defense: 15, exp: 50, gold: 40, level: 5 },
+            { name: '魔王', emoji: '👿', hp: 200, attack: 35, defense: 20, exp: 100, gold: 100, level: 6, boss: true }
+        ];
+
+        // NPC台詞
+        const npcDialogues = {
+            field: '👴「白蛇よ、東の扉から森へ行けるぞ。\n　　モンスターを倒して強くなるのじゃ！」',
+            forest: '👴「この先に洞窟がある...\n　　暗闘には気をつけよ！」',
+            cave: '👴「火山への道はすぐそこじゃ。\n　　炎に焼かれぬよう注意せよ！」',
+            volcano: '👴「魔王の城が見えてきたな...\n　　十分に準備をしてから行くのじゃ！」',
+            castle: '👴「ついにここまで来たか...\n　　魔王は恐ろしく強い。油断するな！」'
+        };
+
+        // ゲーム状態
+        const gameState = {
+            started: false,
+            inBattle: false,
+            currentStage: 0,
+            playerX: 7,
+            playerY: 5,
+            hp: 100,
+            maxHp: 100,
+            mp: 30,
+            maxMp: 30,
+            level: 1,
+            exp: 0,
+            gold: 0,
+            attack: 15,
+            defense: 5,
+            magic: 20
+        };
+
+        let currentEnemy = null;
+        let chestOpened = new Set();
+        let bossDefeated = false;
+
+        // DOM要素
+        const gameScreen = document.getElementById('game-screen');
+        const player = document.getElementById('player');
+        const messageText = document.getElementById('message-text');
+        const battleScreen = document.getElementById('battle-screen');
+        const enemyArea = document.getElementById('enemy-area');
+        const enemyNameEl = document.getElementById('enemy-name');
+        const battleMessage = document.getElementById('battle-message');
+        const titleScreen = document.getElementById('title-screen');
+        const startBtn = document.getElementById('start-btn');
+        const soundToggle = document.getElementById('sound-toggle');
+        const stageTransition = document.getElementById('stage-transition');
+        const areaDisplay = document.getElementById('area-display');
+        const minimapCanvas = document.getElementById('minimap-canvas');
+        const minimapCtx = minimapCanvas.getContext('2d');
+
+        // ミニマップ描画
+        function renderMinimap() {
+            const stage = stages[gameState.currentStage];
+            const map = stage.map;
+            const cellSize = 4;
+            
+            minimapCtx.fillStyle = '#000';
+            minimapCtx.fillRect(0, 0, 64, 48);
+            
+            for (let y = 0; y < SCREEN_HEIGHT; y++) {
+                for (let x = 0; x < SCREEN_WIDTH; x++) {
+                    const tile = map[y][x];
+                    let color = '#2a2a2a';
+                    
+                    if (tile === 0) color = stage.bgColor;
+                    else if (tile === 1) color = '#0a3a0a';
+                    else if (tile === 2) color = '#2040a0';
+                    else if (tile === 3) color = '#444';
+                    else if (tile === 4) color = '#ffa500';
+                    else if (tile === 5) color = '#ffff00';
+                    else if (tile === 6) color = '#ff00ff';
+                    else if (tile === 7 || tile === 8) color = '#00ffff';
+                    else if (tile === 9) color = '#ff4400';
+                    else if (tile === 11) color = '#ff0000';
+                    
+                    minimapCtx.fillStyle = color;
+                    minimapCtx.fillRect(x * cellSize, y * cellSize, cellSize - 1, cellSize - 1);
+                }
+            }
+            
+            // プレイヤー
+            minimapCtx.fillStyle = '#fff';
+            minimapCtx.fillRect(
+                gameState.playerX * cellSize, 
+                gameState.playerY * cellSize, 
+                cellSize, cellSize
+            );
+        }
+
+        // マップ描画
+        function renderMap() {
+            document.querySelectorAll('.tile').forEach(t => t.remove());
+            
+            const stage = stages[gameState.currentStage];
+            gameScreen.style.background = stage.bgColor;
+            areaDisplay.textContent = `📍 ${stage.name}`;
+            
+            const map = stage.map;
+            
+            for (let y = 0; y < SCREEN_HEIGHT; y++) {
+                for (let x = 0; x < SCREEN_WIDTH; x++) {
+                    const tileType = tileTypes[map[y][x]];
+                    const tile = document.createElement('div');
+                    tile.className = 'tile';
+                    tile.style.left = x * TILE_SIZE + 'px';
+                    tile.style.top = y * TILE_SIZE + 'px';
+                    
+                    if (tileType.emoji) {
+                        if (map[y][x] === 5) {
+                            const key = `${gameState.currentStage}-${x},${y}`;
+                            tile.textContent = chestOpened.has(key) ? '' : tileType.emoji;
+                        } else if (map[y][x] === 11 && bossDefeated) {
+                            tile.textContent = '';
+                        } else {
+                            tile.textContent = tileType.emoji;
+                        }
+                    }
+                    
+                    gameScreen.insertBefore(tile, player);
+                }
+            }
+            
+            renderMinimap();
+        }
+
+        // ステージ移動
+        function changeStage(newStage, spawnX, spawnY) {
+            stageTransition.textContent = stages[newStage].name;
+            stageTransition.classList.add('show');
+            
+            setTimeout(() => {
+                gameState.currentStage = newStage;
+                gameState.playerX = spawnX;
+                gameState.playerY = spawnY;
+                renderMap();
+                updatePlayerPosition();
+                audio.playBGM(stages[newStage].bgm);
+                showMessage(`${stages[newStage].name} に到着した！`);
+                
+                setTimeout(() => {
+                    stageTransition.classList.remove('show');
+                }, 500);
+            }, 500);
+        }
+
+        // プレイヤー位置更新
+        function updatePlayerPosition() {
+            player.style.left = gameState.playerX * TILE_SIZE + 'px';
+            player.style.top = gameState.playerY * TILE_SIZE + 'px';
+            renderMinimap();
+        }
+
+        // ステータス更新
+        function updateStatus() {
+            document.getElementById('hp-display').textContent = 
+                `${gameState.hp}/${gameState.maxHp}`;
+            document.getElementById('mp-display').textContent = 
+                `${gameState.mp}/${gameState.maxMp}`;
+            document.getElementById('lv-display').textContent = gameState.level;
+            document.getElementById('exp-display').textContent = gameState.exp;
+            document.getElementById('gold-display').textContent = gameState.gold;
+        }
+
+        // メッセージ表示
+        function showMessage(text) {
+            messageText.textContent = text;
+        }
+
+        // 移動処理
+        function movePlayer(dx, dy) {
+            if (!gameState.started || gameState.inBattle) return;
+            
+            const newX = gameState.playerX + dx;
+            const newY = gameState.playerY + dy;
+            
+            if (newX < 0 || newX >= SCREEN_WIDTH || 
+                newY < 0 || newY >= SCREEN_HEIGHT) return;
+            
+            const stage = stages[gameState.currentStage];
+            const tileId = stage.map[newY][newX];
+            const tileType = tileTypes[tileId];
+            
+            if (!tileType.walkable) {
+                return;
+            }
+            
+            gameState.playerX = newX;
+            gameState.playerY = newY;
+            updatePlayerPosition();
+            audio.playSE('step');
+            
+            // タイルアクション
+            if (tileType.action === 'town') {
+                showMessage('🏠 村に着いた！\nHP と MP が回復した！');
+                gameState.hp = gameState.maxHp;
+                gameState.mp = gameState.maxMp;
+                audio.playSE('heal');
+                audio.playBGM('town');
+                updateStatus();
+            } else if (tileType.action === 'chest') {
+                const key = `${gameState.currentStage}-${newX},${newY}`;
+                if (!chestOpened.has(key)) {
+                    const gold = Math.floor(Math.random() * 30) + 10 + gameState.currentStage * 10;
+                    gameState.gold += gold;
+                    chestOpened.add(key);
+                    showMessage(`📦 宝箱を開けた！\n${gold}ゴールド を手に入れた！`);
+                    audio.playSE('chest');
+                    updateStatus();
+                    renderMap();
+                }
+            } else if (tileType.action === 'npc') {
+                showMessage(npcDialogues[stage.id] || '👴「頑張れ、白蛇よ！」');
+            } else if (tileType.action === 'portal') {
+                if (gameState.currentStage < stages.length - 1) {
+                    changeStage(gameState.currentStage + 1, 1, 5);
+                }
+            } else if (tileType.action === 'portal_back') {
+                if (gameState.currentStage > 0) {
+                    changeStage(gameState.currentStage - 1, 14, 5);
+                }
+            } else if (tileType.action === 'boss') {
+                if (!bossDefeated) {
+                    startBattle(true);
+                }
+            } else {
+                // ランダムエンカウント
+                if (Math.random() < stage.encounterRate) {
+                    startBattle(false);
+                } else {
+                    showMessage(`${stage.name} を進む...`);
+                }
+            }
+        }
+
+        // バトル開始
+        function startBattle(isBoss = false) {
+            gameState.inBattle = true;
+            audio.playSE('encounter');
+            
+            const stage = stages[gameState.currentStage];
+            
+            if (isBoss) {
+                currentEnemy = {...enemies[enemies.length - 1]};
+                audio.playBGM('boss');
+            } else {
+                const [minLevel, maxLevel] = stage.enemyLevelRange;
+                const eligibleEnemies = enemies.filter(e => e.level >= minLevel && e.level <= maxLevel && !e.boss);
+                currentEnemy = {...eligibleEnemies[Math.floor(Math.random() * eligibleEnemies.length)]};
+                audio.playBGM('battle');
+            }
+            
+            // ステージに応じた戦闘背景
+            const battleBgs = {
+                field: 'linear-gradient(to bottom, #87ceeb 0%, #98fb98 100%)',
+                forest: 'linear-gradient(to bottom, #2d5a27 0%, #1a3a1a 100%)',
+                cave: 'linear-gradient(to bottom, #1a1a2e 0%, #0a0a1e 100%)',
+                volcano: 'linear-gradient(to bottom, #4a1010 0%, #2a0505 100%)',
+                castle: 'linear-gradient(to bottom, #1a1a3e 0%, #0a0a2e 100%)'
+            };
+            battleScreen.style.background = battleBgs[stage.id] || battleBgs.field;
+            
+            enemyArea.textContent = currentEnemy.emoji;
+            enemyNameEl.textContent = `${currentEnemy.name} (HP: ${currentEnemy.hp})`;
+            battleMessage.textContent = `${currentEnemy.name} が現れた！`;
+            
+            battleScreen.style.display = 'flex';
+            enableBattleButtons(true);
+        }
+
+        // バトル終了
+        function endBattle(victory) {
+            gameState.inBattle = false;
+            battleScreen.style.display = 'none';
+            
+            const stage = stages[gameState.currentStage];
+            
+            if (victory) {
+                if (currentEnemy.boss) {
+                    bossDefeated = true;
+                    audio.playSE('victory');
+                    showMessage(`🎊 魔王を倒した！！\n\n白蛇は世界を救った！\nおめでとう！！`);
+                    renderMap();
+                } else {
+                    gameState.exp += currentEnemy.exp;
+                    gameState.gold += currentEnemy.gold;
+                    audio.playSE('victory');
+                    showMessage(`${currentEnemy.name} を倒した！\n${currentEnemy.exp}EXP と ${currentEnemy.gold}G を獲得！`);
+                    
+                    // レベルアップチェック
+                    const expNeeded = gameState.level * 30;
+                    if (gameState.exp >= expNeeded) {
+                        gameState.level++;
+                        gameState.exp -= expNeeded;
+                        gameState.maxHp += 20;
+                        gameState.maxMp += 5;
+                        gameState.hp = gameState.maxHp;
+                        gameState.mp = gameState.maxMp;
+                        gameState.attack += 5;
+                        gameState.defense += 2;
+                        gameState.magic += 5;
+                        
+                        setTimeout(() => {
+                            audio.playSE('levelup');
+                            showMessage(`🎉 レベルアップ！\nLV ${gameState.level} になった！`);
+                        }, 1500);
+                    }
+                }
+                
+                audio.playBGM(stage.bgm);
+            } else {
+                audio.playBGM(stage.bgm);
+            }
+            
+            updateStatus();
+            currentEnemy = null;
+        }
+
+        // ダメージポップアップ
+        function showDamagePopup(damage, isHeal = false) {
+            const popup = document.createElement('div');
+            popup.className = 'damage-popup' + (isHeal ? ' heal-popup' : '');
+            popup.textContent = (isHeal ? '+' : '-') + damage;
+            popup.style.left = '50%';
+            popup.style.top = '40%';
+            popup.style.transform = 'translateX(-50%)';
+            battleScreen.appendChild(popup);
+            
+            setTimeout(() => popup.remove(), 800);
+        }
+
+        // 敵シェイク
+        function shakeEnemy() {
+            enemyArea.classList.add('enemy-shake');
+            setTimeout(() => enemyArea.classList.remove('enemy-shake'), 300);
+        }
+
+        // バトルボタン有効/無効
+        function enableBattleButtons(enabled) {
+            document.querySelectorAll('.battle-option').forEach(btn => {
+                btn.disabled = !enabled;
+            });
+        }
+
+        // バトルアクション
+        function battleAction(action) {
+            if (!currentEnemy) return;
+            
+            enableBattleButtons(false);
+            
+            switch(action) {
+                case 'attack':
+                    const damage = Math.max(1, gameState.attack - currentEnemy.defense + 
+                        Math.floor(Math.random() * 10) - 5);
+                    currentEnemy.hp -= damage;
+                    battleMessage.textContent = `白蛇の攻撃！\n${currentEnemy.name} に ${damage} のダメージ！`;
+                    showDamagePopup(damage);
+                    shakeEnemy();
+                    audio.playSE('hit');
+                    break;
+                    
+                case 'magic':
+                    if (gameState.mp < 5) {
+                        battleMessage.textContent = 'MPが足りない！';
+                        enableBattleButtons(true);
+                        return;
+                    }
+                    gameState.mp -= 5;
+                    const magicDamage = Math.max(1, gameState.magic + 
+                        Math.floor(Math.random() * 15));
+                    currentEnemy.hp -= magicDamage;
+                    battleMessage.textContent = `白蛇は毒の息を吐いた！\n${currentEnemy.name} に ${magicDamage} のダメージ！`;
+                    showDamagePopup(magicDamage);
+                    shakeEnemy();
+                    audio.playSE('magic');
+                    updateStatus();
+                    break;
+                    
+                case 'heal':
+                    if (gameState.mp < 8) {
+                        battleMessage.textContent = 'MPが足りない！';
+                        enableBattleButtons(true);
+                        return;
+                    }
+                    gameState.mp -= 8;
+                    const healAmount = 30 + Math.floor(Math.random() * 20);
+                    gameState.hp = Math.min(gameState.maxHp, gameState.hp + healAmount);
+                    battleMessage.textContent = `白蛇は体を癒した！\nHPが ${healAmount} 回復した！`;
+                    showDamagePopup(healAmount, true);
+                    audio.playSE('heal');
+                    updateStatus();
+                    break;
+                    
+                case 'run':
+                    if (currentEnemy.boss) {
+                        battleMessage.textContent = '魔王からは逃げられない！';
+                        break;
+                    }
+                    if (Math.random() < 0.5) {
+                        battleMessage.textContent = '逃げ出した！';
+                        setTimeout(() => endBattle(false), 1000);
+                        return;
+                    } else {
+                        battleMessage.textContent = '逃げられなかった！';
+                    }
+                    break;
+            }
+            
+            enemyNameEl.textContent = `${currentEnemy.name} (HP: ${Math.max(0, currentEnemy.hp)})`;
+            
+            // 敵撃破チェック
+            if (currentEnemy.hp <= 0) {
+                setTimeout(() => endBattle(true), 1200);
+                return;
+            }
+            
+            // 敵の反撃
+            setTimeout(() => {
+                const enemyDamage = Math.max(1, currentEnemy.attack - gameState.defense + 
+                    Math.floor(Math.random() * 8) - 4);
+                gameState.hp -= enemyDamage;
+                battleMessage.textContent += `\n\n${currentEnemy.name} の攻撃！\n${enemyDamage} のダメージを受けた！`;
+                audio.playSE('enemy_hit');
+                updateStatus();
+                
+                if (gameState.hp <= 0) {
+                    gameState.hp = 0;
+                    updateStatus();
+                    audio.playSE('gameover');
+                    setTimeout(() => {
+                        battleMessage.textContent = '白蛇は倒れた...\n\n村で復活します。';
+                        setTimeout(() => {
+                            gameState.hp = Math.floor(gameState.maxHp / 2);
+                            gameState.mp = Math.floor(gameState.maxMp / 2);
+                            gameState.gold = Math.floor(gameState.gold / 2);
+                            gameState.currentStage = 0;
+                            gameState.playerX = 2;
+                            gameState.playerY = 2;
+                            renderMap();
+                            updatePlayerPosition();
+                            updateStatus();
+                            endBattle(false);
+                            showMessage('村で目が覚めた...\n所持金の半分を失った。');
+                        }, 2000);
+                    }, 1500);
+                } else {
+                    enableBattleButtons(true);
+                }
+            }, 1200);
+        }
+
+        // イベントリスナー
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'm' || e.key === 'M') {
+                const enabled = audio.toggle();
+                soundToggle.textContent = enabled ? '🔊 サウンド ON' : '🔇 サウンド OFF';
+                if (enabled && gameState.started && !gameState.inBattle) {
+                    audio.playBGM(stages[gameState.currentStage].bgm);
+                }
+                return;
+            }
+            
+            switch(e.key) {
+                case 'ArrowUp':
+                case 'w':
+                case 'W':
+                    movePlayer(0, -1);
+                    break;
+                case 'ArrowDown':
+                case 's':
+                case 'S':
+                    movePlayer(0, 1);
+                    break;
+                case 'ArrowLeft':
+                case 'a':
+                case 'A':
+                    movePlayer(-1, 0);
+                    break;
+                case 'ArrowRight':
+                case 'd':
+                case 'D':
+                    movePlayer(1, 0);
+                    break;
+            }
+        });
+
+        document.querySelectorAll('.battle-option').forEach(btn => {
+            btn.addEventListener('click', () => {
+                battleAction(btn.dataset.action);
+            });
+        });
+
+        soundToggle.addEventListener('click', () => {
+            const enabled = audio.toggle();
+            soundToggle.textContent = enabled ? '🔊 サウンド ON' : '🔇 サウンド OFF';
+        });
+
+        startBtn.addEventListener('click', () => {
+            audio.init();
+            gameState.started = true;
+            titleScreen.style.display = 'none';
+            showMessage('白蛇は冒険の旅に出た！\n矢印キーで移動しよう。');
+            renderMap();
+            updatePlayerPosition();
+            updateStatus();
+            audio.playBGM('field');
+        });
+
+        // 初期化
+        renderMap();
+        updatePlayerPosition();
+    </script>
+</body>
+</html>
